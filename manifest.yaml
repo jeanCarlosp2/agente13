@@ -1,0 +1,42 @@
+orchestrator:
+  schedule: ["09:00","13:00","19:00"]   # America/Sao_Paulo
+  goals: ["Leads/dia>=50","CTR>=2.0%","Conv>=3.5%"]
+  policies:
+    kill_on: ["ToS_risk","low_retention_2x","spam_flag"]
+    scale_on: ["top20_percent","lead_spike"]
+
+agents:
+  - name: Scout
+    in: []
+    out: ["top10_ideas.json","hook_bank.md"]
+    tasks: ["trend_scan","competitor_scan","idea_rank"]
+
+  - name: ContentGen
+    in: ["top10_ideas.json"]
+    out: ["reel1.mp4","reel2.mp4","thumb1.png","thumb2.png","captions.json"]
+    tasks: ["script_gen","storyboard","video_render","thumb_gen","caption_AB"]
+
+  - name: VoiceGen
+    in: ["scripts/*.txt"]
+    out: ["vo/*.wav"]
+    tasks: ["tts_gemini"]
+
+  - name: Publisher
+    in: ["reel*.mp4","thumb*.png","captions.json"]
+    out: ["post_receipts.json"]
+    tasks: ["schedule_posts","publish_reels","stories_cta"]
+
+  - name: CloserDM
+    in: ["inbound.json"]
+    out: ["qualified_leads.csv"]
+    tasks: ["reply_consultative","qualify","handoff_to_landing"]
+
+  - name: Analyst
+    in: ["post_receipts.json"]
+    out: ["metrics_daily.csv","report.md"]
+    tasks: ["collect_metrics","calc_kpis","utm_attribution"]
+
+  - name: Optimizer
+    in: ["metrics_daily.csv"]
+    out: ["experiments.toml"]
+    tasks: ["ab_test","bandit_select","prune_or_scale"]
